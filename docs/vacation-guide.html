@@ -1,0 +1,376 @@
+<title>Pomodoro Build Trip</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;700&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one narrow reading column, like a bench manual; each build step is a checkable block. */
+:root {
+  --paper: #f2f5f7;
+  --surface: #ffffff;
+  --ink: #15212b;
+  --muted: #566774;
+  --rule: #d3dbe1;
+  --needle: #d9560b;
+  --good: #1f7a4d;
+  --warn: #9a5b00;
+  --font-display: "Saira Semi Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e151b; --surface: #16202a; --ink: #e5ebf0; --muted: #93a3b0;
+    --rule: #283541; --needle: #ff7a2e; --good: #5cc795; --warn: #f0b04a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e151b; --surface: #16202a; --ink: #e5ebf0; --muted: #93a3b0;
+  --rule: #283541; --needle: #ff7a2e; --good: #5cc795; --warn: #f0b04a; color-scheme: dark;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.6 var(--font-body);
+}
+.wrap {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2rem 4rem;
+  display: grid;
+  gap: 2.25rem;
+}
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 7vw, 2.75rem); font-weight: 700; letter-spacing: 0.01em; }
+h2 { font-size: 1.5rem; font-weight: 700; }
+h3 { font-size: 1.1rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+p, ul, ol { margin: 0; }
+ul, ol { padding-left: 1.25rem; display: grid; gap: 0.35rem; }
+section { display: grid; gap: 0.9rem; min-width: 0; }
+.lede { color: var(--muted); max-width: 38rem; }
+code, .pin { font-family: var(--font-mono); font-size: 0.88em; }
+.pin {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: 4px;
+  padding: 0 0.3em; white-space: nowrap;
+}
+strong { font-weight: 700; }
+
+.header { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: center; }
+.header svg { width: 7.5rem; max-width: 100%; height: auto; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--needle); }
+
+.rule-box {
+  border-left: 4px solid var(--needle);
+  background: var(--surface);
+  padding: 0.8rem 1rem;
+  display: grid; gap: 0.3rem;
+}
+
+.step {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 1.1rem 1.1rem 1.25rem;
+  display: grid; gap: 0.85rem;
+  min-width: 0;
+}
+.step-head { display: grid; grid-template-columns: auto 1fr auto; gap: 0.75rem; align-items: center; }
+.step-num {
+  font-family: var(--font-display); font-weight: 700; font-size: 1.1rem;
+  width: 2.1rem; height: 2.1rem; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 2px solid var(--needle); color: var(--needle);
+}
+.done-toggle { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
+.done-toggle input { width: 1.2rem; height: 1.2rem; accent-color: var(--good); }
+.step.is-done { border-color: var(--good); }
+.step.is-done .step-num { border-color: var(--good); color: var(--good); }
+
+.check {
+  border-top: 1px dashed var(--rule);
+  padding-top: 0.75rem;
+  display: grid; gap: 0.35rem;
+}
+.check h3 { color: var(--good); }
+.trouble h3 { color: var(--warn); }
+.trouble { border-top: 1px dashed var(--rule); padding-top: 0.75rem; display: grid; gap: 0.35rem; }
+
+.table-scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--font-display); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.8rem; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+
+.sounds { display: grid; gap: 0.5rem; }
+.sound { display: grid; grid-template-columns: 9rem 1fr; gap: 0.75rem; }
+.sound b { font-family: var(--font-mono); font-weight: 500; font-size: 0.85rem; color: var(--needle); }
+@media (max-width: 30rem) { .sound { grid-template-columns: 1fr; gap: 0; } }
+
+.dial-row { display: grid; grid-template-columns: minmax(0, 14rem) 1fr; gap: 1.25rem; align-items: center; }
+.dial-row svg { width: 100%; max-width: 14rem; height: auto; }
+@media (max-width: 30rem) { .dial-row { grid-template-columns: 1fr; } }
+
+a:focus-visible, input:focus-visible { outline: 2px solid var(--needle); outline-offset: 2px; }
+.footnote { color: var(--muted); font-size: 0.9rem; }
+</style>
+
+<div class="wrap">
+  <header class="header">
+    <div style="display:grid;gap:0.5rem">
+      <span class="eyebrow">Analog Pomodoro · bench guide</span>
+      <h1>Pomodoro Build Trip</h1>
+      <p class="lede">Five steps to go from a bare board to a working timer, without a PC. The program is already on the chip. Each part works the moment it's connected, and the buzzer tells you if a step worked.</p>
+    </div>
+    <svg viewBox="0 0 120 120" aria-hidden="true" id="mini-dial"></svg>
+  </header>
+
+  <section class="rule-box">
+    <strong>One rule for every step</strong>
+    <p>Before you change any wire: <strong>battery switch OFF and USB unplugged.</strong> Then switch it back ON to test. Switching on always runs the full self-test.</p>
+  </section>
+
+  <section>
+    <h2>Pack list</h2>
+    <ul>
+      <li>The board with the 18650 in it (bump end on the + mark)</li>
+      <li>Breadboard and F-M jumper wires (a few M-M ones help too)</li>
+      <li>Buzzer, BC337 transistor, 1N4148 diode, a 1 kΩ and a 10 kΩ resistor</li>
+      <li>EC11 knob and X27 motor with their wire leads <strong>already soldered</strong>, unless you bring an iron</li>
+      <li>The needle for the motor, and a USB-A phone charger with an A-to-C cable</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Pin map, seen from the front</h2>
+    <p>The front is the chip side, with the pins sticking up and <strong>USB-C at the bottom</strong>. From there the <strong>PX row is on the right</strong> and PY on the left. Pin 1 of PX is at the top, the end away from USB.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Pin</th><th>Label</th><th>Goes to</th></tr></thead>
+        <tbody>
+          <tr><td>PX 3 <small>(3rd from top, right)</small></td><td><span class="pin">VDD3V3</span></td><td>Breadboard + rail</td></tr>
+          <tr><td>PX 4</td><td><span class="pin">GND</span></td><td>Breadboard − rail</td></tr>
+          <tr><td>PX 5, 6, 7, 8</td><td><span class="pin">IO22 IO21 IO23 IO19</span></td><td>Motor cable, motor pins 1, 2, 3, 4 in that order</td></tr>
+          <tr><td>PX 9</td><td><span class="pin">IO18</span></td><td>1 kΩ resistor to the transistor (buzzer)</td></tr>
+          <tr><td>PX 11</td><td><span class="pin">IO39</span></td><td>Knob button row, with the 10 kΩ</td></tr>
+          <tr><td>PY 14 <small>(3rd from top, left)</small></td><td><span class="pin">IO32</span></td><td>Knob turn leg A</td></tr>
+          <tr><td>PY 3 <small>(3rd from bottom, left)</small></td><td><span class="pin">IO13</span></td><td>Knob turn leg B</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="footnote">IO32 and IO13 have their labels hidden under the battery holder. Count positions instead. Keep the SD slot empty, because IO13 shares it.</p>
+  </section>
+
+  <section class="step" data-step="1">
+    <div class="step-head">
+      <span class="step-num">1</span>
+      <h2>Power rails and button resistor</h2>
+      <label class="done-toggle"><input type="checkbox" id="done-1"> Done</label>
+    </div>
+    <ol>
+      <li>Jumper <span class="pin">PX 3</span> (3.3 V) to the breadboard's <strong>+ rail</strong>, and <span class="pin">PX 4</span> (GND) to the <strong>− rail</strong>.</li>
+      <li>Put the <strong>10 kΩ</strong> resistor (brown, black, orange) from the + rail into an empty row. Call it the <em>button row</em>.</li>
+      <li>Jumper the button row to <span class="pin">PX 11</span> (IO39).</li>
+    </ol>
+    <p>This goes first because it holds the button pin at a steady 3.3 V. Without it, the pin floats and the timer can act as if you pressed the knob. There's nothing to hear yet; step 2 checks it.</p>
+  </section>
+
+  <section class="step" data-step="2">
+    <div class="step-head">
+      <span class="step-num">2</span>
+      <h2>Buzzer</h2>
+      <label class="done-toggle"><input type="checkbox" id="done-2"> Done</label>
+    </div>
+    <ol>
+      <li>Push the <strong>BC337</strong> into three rows, <strong>flat side facing you</strong>. The legs from left to right are <strong>C · B · E</strong> (collector, base, emitter).</li>
+      <li><strong>E</strong> row to the − rail.</li>
+      <li><strong>B</strong> row: the <strong>1 kΩ</strong> resistor (brown, black, red) to an empty row, then a jumper from there to <span class="pin">PX 9</span> (IO18).</li>
+      <li>Buzzer: its <strong>+</strong> leg to the + rail, its other leg into the <strong>C</strong> row.</li>
+      <li>Diode <strong>1N4148</strong> across the buzzer: the end with the <strong>stripe on the + rail</strong>, the other end in the C row. It soaks up the small voltage spike the buzzer coil makes when it switches off.</li>
+    </ol>
+    <div class="check">
+      <h3>Check</h3>
+      <p>Switch on and you hear <strong>three rising notes</strong>. With no motor yet, it then stays quiet. After 3 minutes untouched it plays <strong>two falling notes</strong> and goes to sleep.</p>
+    </div>
+    <div class="trouble">
+      <h3>If it doesn't</h3>
+      <ul>
+        <li>Silent: check the transistor's flat side faces you, the 1 kΩ really reaches PX 9, and the + rail really reaches PX 3.</li>
+        <li>Very quiet: quiet mode might be on (see Settings below).</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="step" data-step="3">
+    <div class="step-head">
+      <span class="step-num">3</span>
+      <h2>Knob</h2>
+      <label class="done-toggle"><input type="checkbox" id="done-3"> Done</label>
+    </div>
+    <ol>
+      <li>The side with <strong>three legs</strong> turns. The <strong>middle leg (C)</strong> goes to the − rail. The outer legs go to <span class="pin">PY 14</span> (IO32) and <span class="pin">PY 3</span> (IO13), either way round.</li>
+      <li>The side with <strong>two legs</strong> is the button: one leg into the <strong>button row</strong>, the other to the − rail.</li>
+      <li>The two wide metal tabs stay unconnected.</li>
+    </ol>
+    <div class="check">
+      <h3>Check</h3>
+      <p>Each notch makes a <strong>tiny click</strong>. Turned past 60 or below 1 minute, it gives a <strong>low bonk</strong>. A short press gives <strong>two rising tones</strong>, because the timer started. Press again for two falling tones (pause).</p>
+    </div>
+    <div class="trouble">
+      <h3>If it doesn't</h3>
+      <ul>
+        <li>No clicks: the middle leg isn't on GND, or one outer leg is in the wrong pin.</li>
+        <li>A click only every second notch: note it down and I'll change one number in the code later.</li>
+        <li>Press does nothing: check the button row has the 10 kΩ and the PX 11 jumper.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="step" data-step="4">
+    <div class="step-head">
+      <span class="step-num">4</span>
+      <h2>Needle motor</h2>
+      <label class="done-toggle"><input type="checkbox" id="done-4"> Done</label>
+    </div>
+    <ol>
+      <li>Push the needle onto the motor shaft. Support the back of the motor and <strong>never twist the needle by hand</strong>, which strips the gears. Its angle doesn't matter; the program finds zero itself.</li>
+      <li>Slide the four motor-cable plugs onto <span class="pin">PX 5–8</span>: motor pin 1 on PX 5, through pin 4 on PX 8.</li>
+    </ol>
+    <div class="check">
+      <h3>Check</h3>
+      <p>Switch on: three notes, then the needle <strong>buzzes against its stop</strong> for about 1.5 s (that's normal; it's finding zero). Then it <strong>sweeps the whole dial and back</strong>, rises to show the <strong>battery level</strong>, and settles at <strong>25 minutes</strong>.</p>
+    </div>
+    <div class="trouble">
+      <h3>If it doesn't</h3>
+      <ul>
+        <li><strong>Twitches but doesn't travel:</strong> two wires from different coils are swapped. Switch off, swap the plugs on PX 6 and PX 7, and try again. Still twitching? Put them back and swap PX 6 and PX 8 instead.</li>
+        <li><strong>Runs the wrong way</strong> (it zeroes against the clockwise stop): one coil is reversed. Swap the plugs on PX 7 and PX 8.</li>
+        <li><strong>Plays the three start notes again in the middle of a move:</strong> the board restarted. Write down when; the board logs it, and I'll read it back home.</li>
+        <li>The needle moves the opposite way to the knob: use the knob-direction setting below.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="step" data-step="5">
+    <div class="step-head">
+      <span class="step-num">5</span>
+      <h2>Use it, and decide what you like</h2>
+      <label class="done-toggle"><input type="checkbox" id="done-5"> Done</label>
+    </div>
+    <p>Run real pomodoros with it and note what feels right or wrong. These are the open design questions:</p>
+    <ul>
+      <li>Should the whole dial be <strong>60 minutes</strong> (as now) or <strong>25 minutes</strong> (more needle movement per minute)?</li>
+      <li>Does press-to-start, press-to-pause and hold-to-cancel feel natural?</li>
+      <li>Are the alarms pleasant, too loud, or too long? Is one minute per notch right?</li>
+      <li>For the enclosure: measure the board, the battery holder, the motor and the knob with a ruler, and sketch the dial.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>How the timer works</h2>
+    <div class="dial-row">
+      <svg viewBox="0 0 240 230" role="img" aria-label="Dial: 0 at the lower left stop, 60 minutes at the lower right, 25 minutes about two fifths of the way round" id="big-dial"></svg>
+      <div style="display:grid;gap:0.6rem;min-width:0">
+        <p><strong>Turn</strong> to set 1–60 minutes; the whole sweep (about 315°) is 60. While running or paused, turning adds or removes minutes.</p>
+        <p><strong>Press</strong> to start, pause and resume.</p>
+        <p><strong>Hold</strong> (about 1 s) cancels a running or paused timer. While setting, holding shows the battery: the needle points to the charge level for 3 s. It reads high while charging.</p>
+      </div>
+    </div>
+    <p>When time's up, the needle drops to 0 and the alarm repeats for a minute. Turn or press to stop it. The needle then moves to what's next: a <strong>5-minute break</strong> (every fourth one is <strong>15</strong>), or your work time again after a break. Press to start it.</p>
+    <p>Untouched for 3 minutes, it parks the needle and sleeps. <strong>Press the knob to wake it</strong>; it remembers everything. Switching the battery off and on runs the full self-test again.</p>
+  </section>
+
+  <section>
+    <h2>What the sounds mean</h2>
+    <div class="sounds">
+      <div class="sound"><b>3 rising notes</b><span>Switched on, self-test starting</span></div>
+      <div class="sound"><b>2 quick notes</b><span>Woke from sleep</span></div>
+      <div class="sound"><b>tiny click</b><span>One notch turned</span></div>
+      <div class="sound"><b>low bonk</b><span>Can't go further (1 or 60 minutes)</span></div>
+      <div class="sound"><b>2 tones up</b><span>Started or resumed</span></div>
+      <div class="sound"><b>2 tones down</b><span>Paused. A short chirp every 2 minutes reminds you; after 30 minutes it sleeps</span></div>
+      <div class="sound"><b>3 falling</b><span>Cancelled, back to your work time</span></div>
+      <div class="sound"><b>double chirp</b><span>Showing the battery level</span></div>
+      <div class="sound"><b>3 high beeps</b><span>Work session done (repeats)</span></div>
+      <div class="sound"><b>rising 3 notes, held</b><span>Break done (repeats)</span></div>
+      <div class="sound"><b>1 beep / 2 beeps</b><span>After an alarm: a break is ready / work is ready</span></div>
+      <div class="sound"><b>low falling 3</b><span>Battery low, charge soon. If it then sleeps, the battery is empty</span></div>
+      <div class="sound"><b>2 falling notes</b><span>Going to sleep</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Settings, no PC needed</h2>
+    <p>Hold the knob pressed <strong>while switching on</strong>:</p>
+    <ul>
+      <li>Release after <strong>one beep</strong> to toggle <strong>quiet mode</strong>.</li>
+      <li>Keep holding until <strong>two beeps</strong>, then release, to <strong>reverse the knob direction</strong>.</li>
+    </ul>
+    <p>Three quick beeps confirm the change. Settings survive switching off.</p>
+  </section>
+
+  <section>
+    <h2>Charging</h2>
+    <p>Plug into any USB-A phone charger with the A-to-C cable. The bright blue LED means charging and the dim one means full. The battery switch doesn't affect charging. A full battery should last the trip, because the timer sleeps when idle.</p>
+    <p>The timer also runs straight from USB with no cell at all, for example from a power bank. A cell that measures below 2.5 V counts as "no battery", so the timer never warns about it or sleeps because of it. <strong>Never recharge a cell that was drained that far</strong>; recycle it.</p>
+  </section>
+
+  <p class="footnote">Back home: plug the board in and I'll read its diary, which records how many pomodoros you finished and whether it ever restarted unexpectedly.</p>
+</div>
+
+<script>
+// Dials: 0 at the anticlockwise stop (lower left), 315° clockwise to 60 min.
+const NS = "http://www.w3.org/2000/svg";
+const START = 112.5, SWEEP = 315;
+function el(name, attrs, parent) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e);
+  return e;
+}
+function point(cx, cy, r, deg) {
+  const a = deg * Math.PI / 180;
+  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+}
+function drawDial(svg, cx, cy, r, withLabels, minutes) {
+  const [x0, y0] = point(cx, cy, r, START);
+  const [x1, y1] = point(cx, cy, r, START + SWEEP);
+  el("path", { d: `M${x0} ${y0} A${r} ${r} 0 1 1 ${x1} ${y1}`, fill: "none", stroke: "var(--rule)", "stroke-width": withLabels ? 3 : 4 }, svg);
+  for (let m = 0; m <= 60; m += 5) {
+    const deg = START + m / 60 * SWEEP;
+    const major = m % 15 === 0;
+    const [ax, ay] = point(cx, cy, r - (major ? 12 : 7), deg);
+    const [bx, by] = point(cx, cy, r, deg);
+    el("line", { x1: ax, y1: ay, x2: bx, y2: by, stroke: "var(--ink)", "stroke-width": major ? 2.5 : 1.5 }, svg);
+    if (withLabels && major) {
+      const [tx, ty] = point(cx, cy, r - 28, deg);
+      const t = el("text", { x: tx, y: ty + 5, "text-anchor": "middle", fill: "var(--muted)", "font-size": 14, "font-family": "JetBrains Mono, monospace" }, svg);
+      t.textContent = m;
+    }
+  }
+  const deg = START + minutes / 60 * SWEEP;
+  const [nx, ny] = point(cx, cy, r - (withLabels ? 18 : 10), deg);
+  el("line", { x1: cx, y1: cy, x2: nx, y2: ny, stroke: "var(--needle)", "stroke-width": withLabels ? 4 : 5, "stroke-linecap": "round" }, svg);
+  el("circle", { cx, cy, r: withLabels ? 7 : 7, fill: "var(--ink)" }, svg);
+  if (withLabels) {
+    const t = el("text", { x: cx, y: cy + 52, "text-anchor": "middle", fill: "var(--needle)", "font-size": 15, "font-family": "Saira Semi Condensed, sans-serif", "font-weight": 700 }, svg);
+    t.textContent = "25 min";
+  }
+}
+drawDial(document.getElementById("mini-dial"), 60, 62, 50, false, 25);
+drawDial(document.getElementById("big-dial"), 120, 115, 100, true, 25);
+
+// Remember which steps are ticked, on this phone only.
+document.querySelectorAll(".step").forEach(step => {
+  const box = step.querySelector("input[type=checkbox]");
+  const key = "pomodoro-step-" + step.dataset.step;
+  try { box.checked = localStorage.getItem(key) === "1"; } catch (e) {}
+  const sync = () => step.classList.toggle("is-done", box.checked);
+  sync();
+  box.addEventListener("change", () => {
+    sync();
+    try { localStorage.setItem(key, box.checked ? "1" : "0"); } catch (e) {}
+  });
+});
+</script>
